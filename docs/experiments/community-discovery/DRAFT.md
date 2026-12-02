@@ -35,7 +35,7 @@ This is a useful proof of concept for prioritization. It is **not a 60% general 
 
 The pattern is **distributed contribution plus shared specialist infrastructure**. In this targeted review, I did not find a controlled comparison showing that community-plus-AI execution is cheaper, faster, or more clinically productive than conventional execution. Access is increasing faster than autonomy.
 
-That is not an argument for closing discovery. It is an argument for sharing the part that turns participation into evidence.
+Shared infrastructure is what turns that participation into evidence.
 
 ## The prediction-to-evidence ladder
 
@@ -43,9 +43,9 @@ In the earlier [Pirate Pharmacy study](../democratized-medicine/), I argued that
 
 I propose four labels for specific claims in specified biological contexts. They are my design proposal, not OECD categories or clinical certifications.
 
-**0. Untested prediction.** Record the model and decoder versions, baseline and preprocessing, biological objective, candidate-selection rule, and applicable-domain limits. Compare with a simple baseline. Preserve untested candidates so the selection denominator cannot be rewritten later. Agreement between two models is computational verification, not a biological replicate.
+**0. Untested prediction.** Each candidate record carries the model and decoder versions, baseline and preprocessing, biological objective, candidate-selection rule, and applicable-domain limits. The comparison includes a simple baseline, and untested candidates remain visible so the selection denominator cannot be rewritten later. Agreement between two models is computational verification, not a biological replicate.
 
-**1. Community lead.** Prespecify the experimental question, analysis, controls, and acceptance criteria. Authenticate the biological system and screen for relevant contamination. Establish compound identity and provenance. Include genuine biological replication, not only repeated wells from one preparation. The claim is QC-passed activity in the stated assay, nothing broader.
+**1. Community lead.** The participating group prespecifies the experimental question, analysis, controls, and acceptance criteria, authenticates the biological system, screens for relevant contamination, and establishes compound identity and provenance. Genuine biological replication, not only repeated wells from one preparation, supports the claim: QC-passed activity in the stated assay, nothing broader.
 
 **2. Replicated lead.** A second, independent site tests the locked claim under a shared protocol, using coded samples where feasible. Publish raw data, exclusions, deviations, failed runs, and negative results. A computational rerun does not qualify.
 
@@ -55,9 +55,9 @@ Each gate is a weakest-link judgment. Strong computational performance cannot co
 
 The vocabulary draws on established practices, especially the OECD’s 2025 [GIVIMP second edition](https://doi.org/10.1787/5ba6777b-en): authenticated and characterized test systems, contamination screening, reference and control items, prespecified acceptance criteria, applicability-domain limits, and between-laboratory reproducibility. The four labels and their order are the new proposal.
 
-## What the commons would actually share
+## What the commons would share
 
-A validation commons should not merely host PDFs and pronounce laboratories trustworthy. Its useful assets are concrete:
+Rather than certifying laboratories in the abstract, a validation commons would share concrete experimental assets:
 
 - characterized cell sources and reference materials;
 - external identity, contamination, and analytical testing for groups that cannot run those checks locally;
@@ -67,15 +67,15 @@ A validation commons should not merely host PDFs and pronounce laboratories trus
 - public raw results, including negatives and transfer failures;
 - governance that keeps consent, permitted use, and donor privacy attached to human-derived materials.
 
-Open results do not make identifying genomic or cell-authentication profiles open data by default. Privacy is part of the evidence infrastructure, not a footnote to it.
+Open assay results do not automatically make identifying genomic or cell-authentication profiles public; donor privacy and permitted use have to be built into the evidence schema from the start.
 
 This also marks the boundary of the discovery labels. Sterile manufacture, toxicology, clinical trials, and pharmacovigilance require their own qualified systems. A replicated cell assay is not a medicine.
 
 ## The objection that matters
 
-A commons can become another gatekeeper. Reference materials and external testing cost money. Standard assays can privilege biology that is easy to measure. Locked protocols can exclude unusual but relevant models. A badge can create the same false confidence the system was meant to prevent.
+A commons can harden into another gatekeeper: reference materials and external testing cost money, standard assays can favor biology that is easy to measure, and locked protocols can exclude unusual but relevant models. A badge can recreate the false confidence the system was meant to prevent.
 
-The design response is not “trust the standard.” Fund QC access as shared infrastructure. Permit justified alternative methods with their own validation. Record biological context rather than demanding one universal protocol. Make failures visible. Expire a claim’s label when its materials or protocol change.
+Answering that takes institutional design rather than “trust the standard.” QC access needs funding as shared infrastructure. Groups need room to bring justified alternative methods with their own validation, while recording biological context instead of forcing one universal protocol. Failures stay public, and a claim’s label expires when its materials or protocol change.
 
 QC can make an experimental claim more trustworthy. It cannot make the model system biologically relevant by decree.
 

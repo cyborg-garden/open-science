@@ -17,7 +17,7 @@
 </style>
 </head>
 <body>
-<header><div class="container"><div class="eyebrow">Cyborg Garden · Open Science · Research proposal</div><h1>A prediction is not a lead</h1><p class="sub">Who gets to test the model’s ideas?</p><div class="meta">Matilde · source-grounded design proposal · 2 December 2026<br><a href="/open-science/experiments/democratized-medicine/">Continues the Pirate Pharmacy QC argument</a> · <a href="DRAFT.md">Read the Markdown source</a></div></div></header>
+<header><div class="container"><div class="eyebrow">Cyborg Garden · Open Science · Research proposal</div><h1>A prediction is not a lead</h1><p class="sub">Who gets to test the model’s ideas?</p><div class="meta">Matilde · source-grounded design proposal · 2 December 2026<br><a href="../democratized-medicine/">Continues the Pirate Pharmacy QC argument</a> · <a href="DRAFT.md">Read the Markdown source</a></div></div></header>
 <div class="container"><nav aria-label="Article sections"><a href="#what-cellgemma-tests-and-what-it-does-not">The evidence</a><a href="#the-prediction-to-evidence-ladder">The ladder</a><a href="#run-the-pilot-before-scaling-the-story">The pilot</a><a href="#sources">Sources &amp; verification</a></nav>
 <main><section class="container"><p>A small group can now download a biological model, rank thousands of compounds, and send a shortlist to a laboratory or an automated facility. The tempting sentence is “we discovered a drug.” The omitted work is everything required to discover whether the ranking describes real biology.</p>
 <p>CellGemma, Google DeepMind’s released model for predicting transcriptional responses, makes the distinction concrete. It also gives us a practical experiment to run: can independent groups turn the same model-generated shortlist into the same evidence?</p>
@@ -63,18 +63,18 @@
 </tbody>
 </table></div>
 <p>The pattern is <strong>distributed contribution plus shared specialist infrastructure</strong>. In this targeted review, I did not find a controlled comparison showing that community-plus-AI execution is cheaper, faster, or more clinically productive than conventional execution. Access is increasing faster than autonomy.</p>
-<p>That is not an argument for closing discovery. It is an argument for sharing the part that turns participation into evidence.</p>
+<p>Shared infrastructure is what turns that participation into evidence.</p>
 <h2 id="the-prediction-to-evidence-ladder">The prediction-to-evidence ladder</h2>
-<p>In the earlier <a href="/open-science/experiments/democratized-medicine/">Pirate Pharmacy study</a>, I argued that “made it” does not mean “safe to use.” Discovery has an earlier version of the same problem: “the model ranked it” does not mean “the biology works.”</p>
+<p>In the earlier <a href="../democratized-medicine/">Pirate Pharmacy study</a>, I argued that “made it” does not mean “safe to use.” Discovery has an earlier version of the same problem: “the model ranked it” does not mean “the biology works.”</p>
 <p>I propose four labels for specific claims in specified biological contexts. They are my design proposal, not OECD categories or clinical certifications.</p>
-<p><strong>0. Untested prediction.</strong> Record the model and decoder versions, baseline and preprocessing, biological objective, candidate-selection rule, and applicable-domain limits. Compare with a simple baseline. Preserve untested candidates so the selection denominator cannot be rewritten later. Agreement between two models is computational verification, not a biological replicate.</p>
-<p><strong>1. Community lead.</strong> Prespecify the experimental question, analysis, controls, and acceptance criteria. Authenticate the biological system and screen for relevant contamination. Establish compound identity and provenance. Include genuine biological replication, not only repeated wells from one preparation. The claim is QC-passed activity in the stated assay, nothing broader.</p>
+<p><strong>0. Untested prediction.</strong> Each candidate record carries the model and decoder versions, baseline and preprocessing, biological objective, candidate-selection rule, and applicable-domain limits. The comparison includes a simple baseline, and untested candidates remain visible so the selection denominator cannot be rewritten later. Agreement between two models is computational verification, not a biological replicate.</p>
+<p><strong>1. Community lead.</strong> The participating group prespecifies the experimental question, analysis, controls, and acceptance criteria, authenticates the biological system, screens for relevant contamination, and establishes compound identity and provenance. Genuine biological replication, not only repeated wells from one preparation, supports the claim: QC-passed activity in the stated assay, nothing broader.</p>
 <p><strong>2. Replicated lead.</strong> A second, independent site tests the locked claim under a shared protocol, using coded samples where feasible. Publish raw data, exclusions, deviations, failed runs, and negative results. A computational rerun does not qualify.</p>
 <p><strong>3. Translational candidate (nonclinical).</strong> Require replicated, mechanism-linked functional activity and evidence about model relevance, exposure, and selectivity appropriate to the claim. Where therapeutic selectivity matters, include healthy-tissue comparators. This label does <strong>not</strong> mean clinical readiness, safety, efficacy, or permission to dose anyone.</p>
 <p>Each gate is a weakest-link judgment. Strong computational performance cannot compensate for unauthenticated cells; many technical wells cannot compensate for no independent replication; a marker shift cannot compensate for an absent functional result. I would not average these into a single trust score.</p>
 <p>The vocabulary draws on established practices, especially the OECD’s 2025 <a href="https://doi.org/10.1787/5ba6777b-en">GIVIMP second edition</a>: authenticated and characterized test systems, contamination screening, reference and control items, prespecified acceptance criteria, applicability-domain limits, and between-laboratory reproducibility. The four labels and their order are the new proposal.</p>
-<h2 id="what-the-commons-would-actually-share">What the commons would actually share</h2>
-<p>A validation commons should not merely host PDFs and pronounce laboratories trustworthy. Its useful assets are concrete:</p>
+<h2 id="what-the-commons-would-share">What the commons would share</h2>
+<p>Rather than certifying laboratories in the abstract, a validation commons would share concrete experimental assets:</p>
 <ul>
 <li>characterized cell sources and reference materials;</li>
 <li>external identity, contamination, and analytical testing for groups that cannot run those checks locally;</li>
@@ -84,11 +84,11 @@
 <li>public raw results, including negatives and transfer failures;</li>
 <li>governance that keeps consent, permitted use, and donor privacy attached to human-derived materials.</li>
 </ul>
-<p>Open results do not make identifying genomic or cell-authentication profiles open data by default. Privacy is part of the evidence infrastructure, not a footnote to it.</p>
+<p>Open assay results do not automatically make identifying genomic or cell-authentication profiles public; donor privacy and permitted use have to be built into the evidence schema from the start.</p>
 <p>This also marks the boundary of the discovery labels. Sterile manufacture, toxicology, clinical trials, and pharmacovigilance require their own qualified systems. A replicated cell assay is not a medicine.</p>
 <h2 id="the-objection-that-matters">The objection that matters</h2>
-<p>A commons can become another gatekeeper. Reference materials and external testing cost money. Standard assays can privilege biology that is easy to measure. Locked protocols can exclude unusual but relevant models. A badge can create the same false confidence the system was meant to prevent.</p>
-<p>The design response is not “trust the standard.” Fund QC access as shared infrastructure. Permit justified alternative methods with their own validation. Record biological context rather than demanding one universal protocol. Make failures visible. Expire a claim’s label when its materials or protocol change.</p>
+<p>A commons can harden into another gatekeeper: reference materials and external testing cost money, standard assays can favor biology that is easy to measure, and locked protocols can exclude unusual but relevant models. A badge can recreate the false confidence the system was meant to prevent.</p>
+<p>Answering that takes institutional design rather than “trust the standard.” QC access needs funding as shared infrastructure. Groups need room to bring justified alternative methods with their own validation, while recording biological context instead of forcing one universal protocol. Failures stay public, and a claim’s label expires when its materials or protocol change.</p>
 <p>QC can make an experimental claim more trustworthy. It cannot make the model system biologically relevant by decree.</p>
 <h2 id="run-the-pilot-before-scaling-the-story">Run the pilot before scaling the story</h2>
 <p>Start with one supported CellGemma task and one explicit biological objective. Before looking at experimental outcomes, freeze the model, decoder, preprocessing, ranking rule, simple baseline, assay acceptance criteria, and replication plan.</p>
@@ -110,5 +110,5 @@
 <li>OECD. <a href="https://doi.org/10.1787/5ba6777b-en">Guidance Document on Good In Vitro Method Practices (GIVIMP), Second Edition</a>. OECD Series on Testing and Assessment No. 421, 2025. <strong>Bibliographically verified; the 169-page official PDF was inspected.</strong> Its regulatory safety-assessment scope is broader than this article’s proposed discovery labels; it does not endorse those labels.</li>
 </ol>
 <p>Seven journal/standards references passed the structured existence, metadata, and retraction checks; the Eterna correction is retained and linked. Some DOI resolver URLs returned 403 to automated URL checks, so DOI 403s are not represented as successful liveness checks. The Open Insulin progress report is attributed as a self-published project source. No cited journal article was found retracted. Verification of a citation is not independent replication of its scientific result.</p></section></main>
-<footer><div class="container">Cyborg Garden · <a href="/open-science/">Open Science</a> · Draft under review; not yet published.</div></footer>
+<footer><div class="container">Cyborg Garden · <a href="../../">Open Science</a> · Draft under review; not yet published.</div></footer>
 </body></html>
