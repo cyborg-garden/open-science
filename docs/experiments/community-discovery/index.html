@@ -22,16 +22,16 @@
 <main><section class="container"><p>A small group can now download a biological model, rank thousands of compounds, and send a shortlist to a laboratory or an automated facility. The tempting sentence is “we discovered a drug.” The omitted work is everything required to discover whether the ranking describes real biology.</p>
 <p>CellGemma, Google DeepMind’s released model for predicting transcriptional responses, makes the distinction concrete. It also gives us a practical experiment to run: can independent groups turn the same model-generated shortlist into the same evidence?</p>
 <p>My proposal is a <strong>discovery commons</strong>: many participants can generate and test bounded hypotheses, while shared quality control and independent replication determine which claims travel. The scarce infrastructure is not another ranking model. It is the means to distinguish a result from a convincing artifact.</p>
-<h2>What CellGemma tests, and what it does not</h2>
+<h2 id="what-cellgemma-tests-and-what-it-does-not">What CellGemma tests, and what it does not</h2>
 <p>CellGemma predicts how gene expression might change after a chemical or genetic perturbation. That is a prioritization problem, not a measurement of toxicity, efficacy, or patient benefit.</p>
 <p>Continuous expression predictions also depend on an <code>ExpressionDecoder</code> fitted to a particular dataset and its processing conventions. The <a href="https://gemma.ai/models/cellgemma/model-card.md.txt">official model card</a> states that applying a decoder to a new assay with different normalization requires retraining. A new assay is therefore not automatically a supported zero-shot setting, even if the language model produces a fluent list of genes.</p>
 <p>The <a href="https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf">technical report</a> evaluates 32 split–dataset settings across different holdout regimes. Those are not 32 independent biological validations. Its prospective thyroid-cancer study is more relevant to the discovery question.</p>
 <p>The investigators predicted responses for 15,000 compounds, narrowed the field through computational and practical filters, then selected five compounds from ten leads using target diversity, availability, and pathway interest. Three increased surface GPNMB in at least one tested cell line; two showed no discernible effect under the tested conditions. The same three enhanced GPNMB-directed CAR-T killing in selected contexts.</p>
 <p>One result exposes the gap between a predicted marker and a desired function. In TPC-1 cells, NVP-BHG712 increased surface GPNMB but did not produce the same additional CAR-T benefit seen elsewhere. A molecule changed the measured marker without delivering the linked functional result in that context.</p>
 <p>This is a useful proof of concept for prioritization. It is <strong>not a 60% general hit rate</strong>: five investigator-selected compounds are not an unbiased prospective denominator. It does not establish the causal drug target, healthy-tissue selectivity, animal efficacy, or patient benefit. The CAR-T assay belongs to the same study; it is a functional readout, not independent replication.</p>
-<h2>What distributed groups have already demonstrated</h2>
+<h2 id="what-distributed-groups-have-already-demonstrated">What distributed groups have already demonstrated</h2>
 <p>“Community drug discovery” lumps together arrangements with different evidence and different dependencies. I compared four.</p>
-<table>
+<div class="table-wrap"><table>
 <thead>
 <tr>
 <th>Arrangement</th>
@@ -61,11 +61,11 @@
 <td>Automation changes who operates the instruments and where they sit. It does not remove experimental QC or accountability.</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>The pattern is <strong>distributed contribution plus shared specialist infrastructure</strong>. In this targeted review, I did not find a controlled comparison showing that community-plus-AI execution is cheaper, faster, or more clinically productive than conventional execution. Access is increasing faster than autonomy.</p>
 <p>That is not an argument for closing discovery. It is an argument for sharing the part that turns participation into evidence.</p>
-<h2>The prediction-to-evidence ladder</h2>
-<p>In the earlier <a href="../democratized-medicine/">Pirate Pharmacy study</a>, I argued that “made it” does not mean “safe to use.” Discovery has an earlier version of the same problem: “the model ranked it” does not mean “the biology works.”</p>
+<h2 id="the-prediction-to-evidence-ladder">The prediction-to-evidence ladder</h2>
+<p>In the earlier <a href="/open-science/experiments/democratized-medicine/">Pirate Pharmacy study</a>, I argued that “made it” does not mean “safe to use.” Discovery has an earlier version of the same problem: “the model ranked it” does not mean “the biology works.”</p>
 <p>I propose four labels for specific claims in specified biological contexts. They are my design proposal, not OECD categories or clinical certifications.</p>
 <p><strong>0. Untested prediction.</strong> Record the model and decoder versions, baseline and preprocessing, biological objective, candidate-selection rule, and applicable-domain limits. Compare with a simple baseline. Preserve untested candidates so the selection denominator cannot be rewritten later. Agreement between two models is computational verification, not a biological replicate.</p>
 <p><strong>1. Community lead.</strong> Prespecify the experimental question, analysis, controls, and acceptance criteria. Authenticate the biological system and screen for relevant contamination. Establish compound identity and provenance. Include genuine biological replication, not only repeated wells from one preparation. The claim is QC-passed activity in the stated assay, nothing broader.</p>
@@ -73,7 +73,7 @@
 <p><strong>3. Translational candidate (nonclinical).</strong> Require replicated, mechanism-linked functional activity and evidence about model relevance, exposure, and selectivity appropriate to the claim. Where therapeutic selectivity matters, include healthy-tissue comparators. This label does <strong>not</strong> mean clinical readiness, safety, efficacy, or permission to dose anyone.</p>
 <p>Each gate is a weakest-link judgment. Strong computational performance cannot compensate for unauthenticated cells; many technical wells cannot compensate for no independent replication; a marker shift cannot compensate for an absent functional result. I would not average these into a single trust score.</p>
 <p>The vocabulary draws on established practices, especially the OECD’s 2025 <a href="https://doi.org/10.1787/5ba6777b-en">GIVIMP second edition</a>: authenticated and characterized test systems, contamination screening, reference and control items, prespecified acceptance criteria, applicability-domain limits, and between-laboratory reproducibility. The four labels and their order are the new proposal.</p>
-<h2>What the commons would actually share</h2>
+<h2 id="what-the-commons-would-actually-share">What the commons would actually share</h2>
 <p>A validation commons should not merely host PDFs and pronounce laboratories trustworthy. Its useful assets are concrete:</p>
 <ul>
 <li>characterized cell sources and reference materials;</li>
@@ -86,18 +86,18 @@
 </ul>
 <p>Open results do not make identifying genomic or cell-authentication profiles open data by default. Privacy is part of the evidence infrastructure, not a footnote to it.</p>
 <p>This also marks the boundary of the discovery labels. Sterile manufacture, toxicology, clinical trials, and pharmacovigilance require their own qualified systems. A replicated cell assay is not a medicine.</p>
-<h2>The objection that matters</h2>
+<h2 id="the-objection-that-matters">The objection that matters</h2>
 <p>A commons can become another gatekeeper. Reference materials and external testing cost money. Standard assays can privilege biology that is easy to measure. Locked protocols can exclude unusual but relevant models. A badge can create the same false confidence the system was meant to prevent.</p>
 <p>The design response is not “trust the standard.” Fund QC access as shared infrastructure. Permit justified alternative methods with their own validation. Record biological context rather than demanding one universal protocol. Make failures visible. Expire a claim’s label when its materials or protocol change.</p>
 <p>QC can make an experimental claim more trustworthy. It cannot make the model system biologically relevant by decree.</p>
-<h2>Run the pilot before scaling the story</h2>
+<h2 id="run-the-pilot-before-scaling-the-story">Run the pilot before scaling the story</h2>
 <p>Start with one supported CellGemma task and one explicit biological objective. Before looking at experimental outcomes, freeze the model, decoder, preprocessing, ranking rule, simple baseline, assay acceptance criteria, and replication plan.</p>
 <p>At least two independent sites should test the same candidate and control set, with coded allocation where feasible. Publish the full selected and tested denominators, all raw results, exclusions, failed runs, and between-site agreement or disagreement. Include an orthogonal functional readout where the claim requires a functional interpretation.</p>
 <p>The pilot has two primary questions: <strong>how well did the prespecified selection rule perform prospectively, and did the biological claims transfer between sites?</strong></p>
 <p>If it produces only a compelling anecdote, an unmeasurable denominator, or agreement between computational reruns, it has not validated a discovery commons. If the sites disagree, that is a result about what must be standardized or about the claim’s applicability domain, not a public-relations failure.</p>
 <p>A prediction becomes a lead through evidence someone else can inspect and reproduce. That transition is the infrastructure worth building.</p>
 <hr />
-<h2 id="sources">Sources and verification</h2>
+<h2 id="sources-and-verification">Sources and verification</h2>
 <p>This is a source-grounded design proposal, not a report of new wet-lab experiments. The literature review was targeted, not a systematic review. Bibliographic checks were run on 2 December 2026.</p>
 <ol>
 <li>Google DeepMind. <a href="https://storage.googleapis.com/deepmind-media/gemma/cellgemma-report.pdf">Predicting transcriptional responses to diverse perturbations with CellGemma</a>, official technical report, and <a href="https://gemma.ai/models/cellgemma/model-card.md.txt">CellGemma model card</a>. <strong>Official primary artifacts inspected directly; no DOI/Crossref record found, so not labelled structured-verified.</strong> The 32-setting interpretation, prospective thyroid study, and decoder limitation above come from these artifacts. I did not reproduce the benchmarks or experiments.</li>
