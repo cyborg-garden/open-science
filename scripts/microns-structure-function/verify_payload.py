@@ -19,7 +19,7 @@ for nucleus, root in EXPECTED_ROOTS.items():
     assert root in raw_tokens, f'Exact root ID token absent from raw source CSV: {root}'
 
 ROOT = Path('/opt/data/neuroviz/microns_site')
-data = json.loads((ROOT / 'data/dataset.json').read_text())
+data = json.loads((ROOT / 'data/dataset.decoded.json').read_text()) if (ROOT / 'data/dataset.decoded.json').exists() else json.loads((ROOT / 'data/dataset.json').read_text())
 manifest = json.loads((ROOT / 'data/source_manifest.json').read_text())
 report = {'checks': {}, 'raw_parity': {}, 'repeats': {}}
 assert len(data['cells']) == 4

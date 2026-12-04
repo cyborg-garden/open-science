@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SWCLoader } from './swc-loader.js';
+import { unpackDataset } from './packed-data.js';
 
 const $ = id => document.getElementById(id);
 const fmt = (x, digits = 2) => Number(x).toLocaleString(undefined, { maximumFractionDigits: digits });
@@ -25,7 +26,7 @@ async function init() {
   try {
     const response = await fetch('data/dataset.json');
     if (!response.ok) throw new Error(`Dataset request failed: HTTP ${response.status}`);
-    DATA = await response.json();
+    DATA = unpackDataset(await response.json());
     validateData(DATA);
     setupScene();
     setupControls();

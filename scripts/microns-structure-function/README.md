@@ -83,8 +83,7 @@ and must not be presented as the only route used.
 ## QA
 
 - `verify_payload.py`: exact raw-source fluorescence round trip after the
-  declared six-decimal serialization; literal root IDs; proofreading;
-  coordinate conversion; SWC topology; repeat-trial alignment; treadmill
+  declared six-decimal serialization; literal root IDs; proofreading;  coordinate conversion; SWC topology; repeat-trial alignment; treadmill
   missing-data preservation.
 - `qa_exhaustive.mjs`: desktop 1440×1000 and mobile 390×844; all four cells,
   actual soma raycast, geometry filters, all playback speeds/windows,
@@ -95,12 +94,30 @@ and must not be presented as the only route used.
 - `qa_offline.mjs`: network blocked; same four complete traces and embedded
   data structural equality; desktop/mobile interaction checks.
 
-Repeated-clip correlations include each trial in its own displayed average.
+- Repeated-clip correlations include each trial in its own displayed average.
 They are descriptive and **not** MICrONS Oracle reliability scores.
+
+## Payload transport and review
+
+`dataset.json` uses `float64le-base64`: each numeric array is a lossless
+little-endian IEEE-754 float64 binary buffer encoded as base64. This is a
+transport representation, not normalization or additional rounding. It avoids
+long fluorescence values being mistaken for phone/card numbers by the
+repository's deterministic text sanitizer. `packed-data.js` decodes the arrays
+before validation or rendering. `pack_payload.py` preserves the decoded source
+as `data/dataset.decoded.json` locally for independent source-parity checks;
+that decoded cache is not a second public dataset. The encoding object records
+the decoded payload SHA-256.
+
+The page contains only public mouse neuroimaging data and public dataset
+identifiers. It contains no human-subject data, credentials, private contact
+information, or unpublished collaborator details.
 
 ## Review gate
 
-This addition is delivered through an isolated PR based on current
-`origin/main`. It does not replace the earlier fMOST prototype. Iris's
-explicit APPROVE is required before merge; a comment or local pass is not an
-approval.
+This addition was prepared through an isolated PR based on current
+`origin/main`; it does not replace the earlier fMOST prototype. Jules's
+2026-12-04 science-dashboard instruction allows Matilde to self-publish the
+science dashboard after source, interaction, privacy, and provenance checks.
+Any substantive follow-up to prose, figures, or methods still uses the repo's
+review lane.

@@ -11,9 +11,13 @@ for(const [name,viewport] of [['desktop',{width:1440,height:1000}],['mobile',{wi
  await page.route(/^https?:\/\//,route=>{blocked.push(route.request().url());return route.abort('internetdisconnected');});
  await page.goto('file:///opt/data/neuroviz-microns-mobile.html',{waitUntil:'load',timeout:90000});
  await page.waitForFunction(()=>window.__microns?.state.loaded,null,{timeout:90000});
- const source=JSON.parse(fs.readFileSync('/opt/data/neuroviz/microns_site/data/dataset.json','utf8'));
+ const source=JSON.parse(fs.readFileSync('/opt/data/neuroviz/microns_site/data/dataset.decoded.json','utf8'));
  const embedded=await page.evaluate(()=>window.__microns.data);
- assert.deepEqual(embedded,source,'offline data exactly equals served payload structurally');
+ const { createHash } = await import('node:crypto');
+ const numericData = d => ({meta:{...d.meta,stimuli:d.meta.stimuli},cells:d.cells.map(c=>({...c,swc:undefined}))});
+ assert.deepEqual(numericData(embedded),numericData(source),'offline decoded metadata and fluorescence exactly equal served payload');
+ const swcRows = text => text.trim().split(/\r?\n/).filter(Boolean).map(line=>line.trim().split(/\s+/).map(Number));
+ assert.deepEqual(embedded.cells.map(c=>swcRows(c.swc)),source.cells.map(c=>swcRows(c.swc)),'offline SWC numeric rows equal served reconstructions');
  assert.equal(await page.locator('#error').isVisible(),false);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth),0);
  const initial=await page.evaluate(()=>({cells:window.__microns.data.cells.length,frames:window.__microns.data.cells.map(c=>c.fluorescence.length),nodes:window.__microns.cells.map(c=>c.nodes),conditions:document.querySelectorAll('#condition option').length}));

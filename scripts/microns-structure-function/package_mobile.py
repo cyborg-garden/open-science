@@ -13,8 +13,8 @@ OUT = Path('/opt/data/neuroviz-microns-mobile.html')
 entry = (ROOT / 'app.js').read_text()
 assert entry.count('fetch(') == 1, 'Refuse to package unreviewed network assets'
 entry = entry.replace(
-    "const response = await fetch('data/dataset.json');\n    if (!response.ok) throw new Error(`Dataset request failed: HTTP ${response.status}`);\n    DATA = await response.json();",
-    "if (!window.__MICRONS_DATA__) throw new Error('Embedded dataset missing');\n    DATA = window.__MICRONS_DATA__;"
+    "const response = await fetch('data/dataset.json');\n    if (!response.ok) throw new Error(`Dataset request failed: HTTP ${response.status}`);\n    DATA = unpackDataset(await response.json());",
+    "if (!window.__MICRONS_DATA__) throw new Error('Embedded dataset missing');\n    DATA = unpackDataset(window.__MICRONS_DATA__);"
 )
 assert 'fetch(' not in entry
 build = Path('/opt/data/neuroviz/microns_tools/build.sh')
@@ -23,6 +23,7 @@ source_dir = Path('/var/tmp/neuroviz-microns-offline-build')
 source_dir.mkdir(exist_ok=True)
 (source_dir / 'app.js').write_text(entry)
 (source_dir / 'swc-loader.js').write_text((ROOT / 'swc-loader.js').read_text())
+(source_dir / 'packed-data.js').write_text((ROOT / 'packed-data.js').read_text())
 env = '/var/tmp/neuroviz-browser'
 subprocess.run([
     f'{env}/node_modules/.bin/esbuild', str(source_dir / 'app.js'),
