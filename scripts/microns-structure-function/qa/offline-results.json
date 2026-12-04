@@ -1,0 +1,57 @@
+{
+  "file": "/opt/data/neuroviz-microns-mobile.html",
+  "networkBlocked": true,
+  "cases": {
+    "desktop": {
+      "initial": {
+        "cells": 4,
+        "frames": [
+          40000,
+          40000,
+          40000,
+          40000
+        ],
+        "nodes": [
+          10968,
+          7402,
+          16495,
+          14927
+        ],
+        "conditions": 6
+      },
+      "offline": true,
+      "httpRequests": [],
+      "errors": [],
+      "overflow": 0,
+      "playbackAdvanced": true,
+      "repeatTrials": 10,
+      "embeddedDataStructuralEquality": true
+    },
+    "mobile": {
+      "initial": {
+        "cells": 4,
+        "frames": [
+          40000,
+          40000,
+          40000,
+          40000
+        ],
+        "nodes": [
+          10968,
+          7402,
+          16495,
+          14927
+        ],
+        "conditions": 6
+      },
+      "offline": true,
+      "httpRequests": [],
+      "errors": [],
+      "overflow": 0,
+      "playbackAdvanced": true,
+      "repeatTrials": 10,
+      "embeddedDataStructuralEquality": true
+    }
+  },
+  "errors": []
+}
