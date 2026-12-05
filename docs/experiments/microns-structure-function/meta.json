@@ -1,0 +1,10 @@
+{
+  "slug": "microns-structure-function",
+  "title": "Same Cells: Structure + Function",
+  "blurb": "Four neurons recorded with two-photon calcium imaging and reconstructed from electron microscopy in the same mouse. Explore real soma fluorescence, complete proofread morphologies, and repeated natural-movie responses from the MICrONS dataset.",
+  "emoji": "🧠",
+  "status": "published",
+  "updated": "2026-12-04",
+  "order": 1,
+  "source": "MICrONS DANDI:000402 v0.230307.2132, static v943 manual co-registration/proofreading tables, and v1300 SWC skeletons; CC BY 4.0. Retrieval and QA scripts: scripts/microns-structure-function/."
+}
