@@ -15,6 +15,10 @@ const percentile = (arr, q) => {
 };
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const timeString = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}.${String(Math.floor((sec % 1) * 10))}`;
+const axisTimeString = sec => {
+  const minutes = Math.floor(sec / 60), seconds = Math.floor(sec % 60);
+  return `${minutes}:${String(seconds).padStart(2, '0')}m`;
+};
 
 let DATA, scene, camera, renderer, controls, raycaster, pointer;
 let cells = [], selected = -1, compartment = 'all';
@@ -376,9 +380,10 @@ function drawAxes(g, start, end, yLabel) {
   for (let i=0;i<=4;i++) {
     const t=start+(end-start)*i/4, x=xFor(t,start,end,left,width);
     ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,h-bottom);ctx.stroke();
-    ctx.fillText(timeString(t).slice(0,-3),x-16,h-11);
+    ctx.fillText(axisTimeString(t),x-16,h-11);
   }
-  ctx.fillStyle='#a1b4c3';ctx.fillText(yLabel,left,12);
+  const axisLabel = w < 400 ? (yLabel.includes('independent') ? 'fluorescence · archive units' : yLabel) : yLabel;
+  ctx.fillStyle='#a1b4c3';ctx.fillText(axisLabel,left,12);
 }
 function epochColor(type) { return type === 'Clip' ? '#4a7e8a' : type === 'Monet2' ? '#695882' : '#80664b'; }
 function drawStimulusBands(g,start,end) {
@@ -431,7 +436,7 @@ function drawCharts() {
   tc.fillStyle='#a1b4c3';tc.fillText('0',6,zeroY+4);
   tc.strokeStyle='#93b5d5';tc.lineWidth=1;tc.beginPath();const stride=Math.max(1,Math.floor((b-a)/1200));
   for(let i=a;i<=b;i+=stride){const x=xFor(tt[i],start,end,tl,tw-tl-tr),y=yForVelocity(tv[i]);if(i===a)tc.moveTo(x,y);else tc.lineTo(x,y);}tc.stroke();
-  tc.fillStyle='#a1b4c3';tc.fillText(`signed velocity · ±${fmt(max,2)} m/s window range`,tl,th-tb-6);
+  tc.fillStyle='#a1b4c3';tc.fillText(`signed velocity · ±${fmt(max,2)} m/s`,tl,th-tb-6);
   drawCursor(tg,start,end);
   drawRepeats();
 }
@@ -470,7 +475,7 @@ function drawRepeats() {
     return {a,b,values:c.fluorescence.slice(a,b+1),times:ts.slice(a,b+1).map(t=>t-ts[a]),start:s.start_time};
   });
   const all=traces.flatMap(t=>t.values),lo=percentile(all,.01),hi=percentile(all,.99);
-  ctx.strokeStyle='#314655';ctx.fillStyle='#a1b4c3';ctx.textAlign='left';ctx.fillText('fluorescence · archive units · 1st–99th pct',left,12);
+  ctx.fillStyle='#a1b4c3';ctx.textAlign='left';ctx.fillText(w < 400 ? 'fluorescence · archive units' : 'fluorescence · archive units · 1st–99th pct',left,12);
   const nCommon=Math.min(...traces.map(t=>t.values.length));
   const meanTimes=traces[0].times.slice(0,nCommon);
   const duration=meanTimes.at(-1);
