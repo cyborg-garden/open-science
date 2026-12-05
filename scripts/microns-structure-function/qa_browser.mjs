@@ -1,6 +1,10 @@
 import { chromium } from '/var/tmp/neuroviz-browser/node_modules/playwright/index.mjs';
 import fs from 'node:fs';
 
+const TEST_ROOT=process.env.MICRONS_TEST_ROOT;
+if(!TEST_ROOT)throw new Error('Set MICRONS_TEST_ROOT to the local dashboard URL before running browser QA.');
+const OUT=process.env.MICRONS_QA_OUT || '/opt/data/neuroviz/microns-qa';
+fs.mkdirSync(OUT,{recursive:true});
 const browser = await chromium.launch({ headless: true });
 const results = {};
 for (const [name, viewport] of [['desktop', {width:1440,height:1000}], ['mobile', {width:390,height:844}]]) {
@@ -9,7 +13,7 @@ for (const [name, viewport] of [['desktop', {width:1440,height:1000}], ['mobile'
   page.on('pageerror', e=>errors.push(e.message));
   page.on('console', m=>{if(m.type()==='error')errors.push(m.text());});
   page.on('request', r=>requests.push(r.url()));
-  await page.goto('http://127.0.0.1:8766/', {waitUntil:'networkidle',timeout:90000});
+  await page.goto(TEST_ROOT, {waitUntil:'networkidle',timeout:90000});
   await page.waitForTimeout(1200);
   const initial=await page.evaluate(()=>({
     loaded:window.__microns?.state.loaded,
@@ -40,10 +44,9 @@ for (const [name, viewport] of [['desktop', {width:1440,height:1000}], ['mobile'
     results[name]={initial,before,after,played,dend,axon,repeats};
   } else results[name]={initial};
   results[name].errors=errors;results[name].requests=requests;
-  await page.screenshot({path:`/opt/data/neuroviz/microns-qa/${name}-initial.png`,fullPage:true});
+  await page.screenshot({path:`${OUT}/${name}-initial.png`,fullPage:true});
   await page.close();
 }
-fs.mkdirSync('/opt/data/neuroviz/microns-qa',{recursive:true});
-fs.writeFileSync('/opt/data/neuroviz/microns-qa/browser-results.json',JSON.stringify(results,null,2));
+fs.writeFileSync(`${OUT}/browser-results.json`,JSON.stringify(results,null,2));
 console.log(JSON.stringify(results,null,2));
 await browser.close();
