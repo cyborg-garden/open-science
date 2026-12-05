@@ -6,6 +6,7 @@ content URL at their HDF5 byte offsets. This script reads no synthetic data.
 from pathlib import Path
 import hashlib
 import json
+import os
 import zlib
 import time
 import numpy as np
@@ -15,10 +16,17 @@ import h5py
 from httpfile import HTTPFile
 from chunk_reader import ChunkCachingFile
 
-OUT = Path('/opt/data/neuroviz/microns_site/data')
+CACHE = Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))).resolve()
+if not CACHE.is_dir():
+    raise SystemExit('Set MICRONS_CACHE to the directory containing the documented source caches.')
+DEFAULT_SITE = Path(__file__).resolve().parent.parent / 'microns_site'
+if not DEFAULT_SITE.is_dir():
+    DEFAULT_SITE = Path(__file__).resolve().parent.parent.parent / 'docs' / 'experiments' / 'microns-structure-function'
+SITE = Path(os.environ.get('MICRONS_SITE', str(DEFAULT_SITE))).resolve()
+OUT = SITE / 'data'
 OUT.mkdir(parents=True, exist_ok=True)
-RAW = Path('/var/tmp/microns_selected')
-URL = Path('/var/tmp/nwb85.url').read_text().strip()
+RAW = CACHE / 'microns_selected'
+URL = (CACHE / 'nwb85.url').read_text().strip()
 ROOTS = {
     588983: 864691135572530981,
     267272: 864691136175901190,
@@ -30,12 +38,12 @@ COLORS = ['#ffc96b', '#65d9d0', '#ff8da1', '#ac9bff']
 # Static identity and proofreading data already fetched from the public v943
 # static release. Preserve their exact source URLs in the manifest below.
 def table(name):
-    cols = pd.read_csv(f'/var/tmp/{name}_header.csv', header=None)[0].tolist()
-    return pd.read_csv(f'/var/tmp/{name}.csv.gz', compression='gzip', header=None, names=cols, dtype={'pt_root_id': 'string'})
+    cols = pd.read_csv(str(CACHE / f'{name}_header.csv'), header=None)[0].tolist()
+    return pd.read_csv(str(CACHE / f'{name}.csv.gz'), compression='gzip', header=None, names=cols, dtype={'pt_root_id': 'string'})
 
 coreg = table('coreg943')
 proof = table('proof943')
-units = pd.read_pickle('/var/tmp/ScanUnit.pkl')
+units = pd.read_pickle(str(CACHE / 'ScanUnit.pkl'))
 sel = coreg[(coreg.session == 8) & (coreg.scan_idx == 5) & (coreg.field == 8) & coreg.target_id.isin(ROOTS)].copy()
 assert len(sel) == 4 and sel.target_id.is_unique and sel.pt_root_id.is_unique
 assert set(zip(sel.target_id, sel.pt_root_id)) == set(ROOTS.items())
@@ -89,7 +97,7 @@ for i, (_, row) in enumerate(sel.iterrows()):
 print('Decompressing cached source chunks...', flush=True)
 traces = {}
 raw_hashes = []
-offsets = json.loads(Path('/var/tmp/microns_selected/chunk_offsets.json').read_text())
+offsets = json.loads(CACHE / 'microns_selected' / 'chunk_offsets.json'.read_text())
 for mask, column in [(40, 27), (491, 486), (513, 486), (523, 513)]:
     # DANDI NWB ROI ids are one-based; table rows/data columns are zero-based.
     roi = mask - 1
@@ -97,7 +105,7 @@ for mask, column in [(40, 27), (491, 486), (513, 486), (523, 513)]:
     assert 0 <= local < 27
     vals = []
     for offset, size in offsets[str(column)]:
-        path = Path('/var/tmp/microns_chunks') / f'{offset}_{size}.bin'
+        path = CACHE / 'microns_chunks' / f'{offset}_{size}.bin'
         if not path.exists():
             r = requests.get(URL, headers={'Range': f'bytes={offset}-{offset+size-1}'}, timeout=120)
             r.raise_for_status()

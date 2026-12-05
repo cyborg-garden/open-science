@@ -2,16 +2,17 @@
 from pathlib import Path
 import io
 import time
+import os
 from concurrent.futures import ThreadPoolExecutor
 import requests
 from httpfile import HTTPFile
 
 
 class ChunkCachingFile(HTTPFile):
-    def __init__(self, url, file, cache='/var/tmp/microns_metadata_cache', verbose=True):
+    def __init__(self, url, file, cache=None, verbose=True):
         super().__init__(url, chunk_size=1024 * 1024, verbose=False)
         self.file = file
-        self.cache = Path(cache)
+        self.cache = Path(cache) if cache else Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))) / 'microns_metadata_cache'
         self.cache.mkdir(exist_ok=True)
         self.verbose = verbose
         self.fetched_chunks = 0

@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import json
+import os
 import time
 import numpy as np
 import pandas as pd
@@ -9,9 +10,16 @@ import requests
 import h5py
 from sparse_httpfile import SparseHTTPFile
 
-OUT=Path('/opt/data/neuroviz/microns_site/data');OUT.mkdir(parents=True,exist_ok=True)
-URL=Path('/var/tmp/nwb85.url').read_text().strip()
-rf=SparseHTTPFile(URL,70562111370,head_path='/var/tmp/microns_head.bin',tail_path='/var/tmp/microns_tail.bin',tail_start=70553652762,verbose=True)
+CACHE = Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))).resolve()
+if not CACHE.is_dir():
+    raise SystemExit('Set MICRONS_CACHE to the directory containing the documented source caches.')
+DEFAULT_SITE = Path(__file__).resolve().parent.parent / 'microns_site'
+if not DEFAULT_SITE.is_dir():
+    DEFAULT_SITE = Path(__file__).resolve().parent.parent.parent / 'docs' / 'experiments' / 'microns-structure-function'
+SITE = Path(os.environ.get('MICRONS_SITE', str(DEFAULT_SITE))).resolve()
+OUT=SITE / 'data';OUT.mkdir(parents=True,exist_ok=True)
+URL=(CACHE / 'nwb85.url').read_text().strip()
+rf=SparseHTTPFile(URL,70562111370,head_path=str(CACHE / 'microns_head.bin'),tail_path=str(CACHE / 'microns_tail.bin'),tail_start=70553652762,verbose=True)
 f=h5py.File(rf,'r')
 assert f['general/subject/subject_id'][()].decode()=='17797'
 assert f['general/session_id'][()].decode()=='8-scan-5'
@@ -22,9 +30,9 @@ assert series['data'].attrs['unit']=='n.a.' and seg['imaging_plane/indicator'][(
 ROOTS={588983:864691135572530981,267272:864691136175901190,531202:864691136991166101,560217:864691136089194039}
 COLORS=['#ffc96b','#65d9d0','#ff8da1','#ac9bff']
 def table(name):
-    cols=pd.read_csv(f'/var/tmp/{name}_header.csv',header=None)[0].tolist()
-    return pd.read_csv(f'/var/tmp/{name}.csv.gz',compression='gzip',header=None,names=cols,dtype={'pt_root_id':'string'})
-coreg=table('coreg943');proof=table('proof943');units=pd.read_pickle('/var/tmp/ScanUnit.pkl')
+    cols=pd.read_csv(str(CACHE / f'{name}_header.csv'),header=None)[0].tolist()
+    return pd.read_csv(str(CACHE / f'{name}.csv.gz'),compression='gzip',header=None,names=cols,dtype={'pt_root_id':'string'})
+coreg=table('coreg943');proof=table('proof943');units=pd.read_pickle(str(CACHE / 'ScanUnit.pkl'))
 sel=coreg[(coreg.session==8)&(coreg.scan_idx==5)&(coreg.field==8)&coreg.target_id.isin(ROOTS)].copy()
 assert len(sel)==4 and sel.target_id.is_unique and sel.pt_root_id.is_unique
 assert set(zip(sel.target_id,sel.pt_root_id))==set(ROOTS.items())
@@ -32,14 +40,14 @@ sel=sel.merge(proof[['pt_root_id','status_dendrite','status_axon']],on='pt_root_
 assert (sel.status_dendrite=='extended').all() and (sel.status_axon=='extended').all()
 sel=sel.merge(units[['session','scan_idx','unit_id','mask_id','um_x','um_y','um_z','px_x','px_y','ms_delay']],on=['session','scan_idx','unit_id'],validate='one_to_one')
 sel=sel.sort_values('target_id').reset_index(drop=True)
-offsets=json.loads(Path('/var/tmp/microns_selected/chunk_offsets.json').read_text())
+offsets=json.loads(CACHE / 'microns_selected' / 'chunk_offsets.json'.read_text())
 traces={}
 for mask,col in [(40,27),(491,486),(513,486),(523,513)]:
     import zlib
     roi=mask-1;local=roi-col;assert 0<=local<27
     values=[]
     for offset,size in offsets[str(col)]:
-        p=Path('/var/tmp/microns_chunks')/f'{offset}_{size}.bin'
+        p=CACHE / 'microns_chunks'/f'{offset}_{size}.bin'
         if not p.exists():
             r=requests.get(URL,headers={'Range':f'bytes={offset}-{offset+size-1}'},timeout=120);r.raise_for_status();assert len(r.content)==size;p.write_bytes(r.content)
         block=np.frombuffer(zlib.decompress(p.read_bytes()),dtype='<f4').reshape(625,27)
@@ -56,7 +64,7 @@ print('Identity, soma classification, and ROI references verified for all four c
 cells=[];skel_manifest=[]
 for i,(_,row) in enumerate(sel.iterrows()):
     nucleus=int(row.target_id);root=str(row.pt_root_id);source=f'https://storage.googleapis.com/microns-static-links/skel/swc/proofread/{root}.swc'
-    path=Path('/var/tmp/microns_selected/skeletons')/f'{root}.swc'
+    path=CACHE / 'microns_selected' / 'skeletons'/f'{root}.swc'
     if not path.exists():
         r=requests.get(source,timeout=90);r.raise_for_status();path.write_bytes(r.content)
     text=path.read_text();lines=[x.split() for x in text.splitlines() if x.strip() and not x.startswith('#')]

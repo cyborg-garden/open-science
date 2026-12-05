@@ -1,5 +1,5 @@
 (() => {
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/build/three.core.js
+  // ../neuroviz-browser/node_modules/three/build/three.core.js
   var REVISION = "180";
   var MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
   var TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -15790,7 +15790,7 @@
     }
   }
 
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/build/three.module.js
+  // ../neuroviz-browser/node_modules/three/build/three.module.js
   function WebGLAnimation() {
     let context = null;
     let isAnimating = false;
@@ -25896,7 +25896,7 @@ void main() {
     }
   };
 
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/examples/jsm/controls/OrbitControls.js
+  // ../neuroviz-browser/node_modules/three/examples/jsm/controls/OrbitControls.js
   var _changeEvent = { type: "change" };
   var _startEvent = { type: "start" };
   var _endEvent = { type: "end" };
@@ -26736,7 +26736,7 @@ void main() {
     }
   }
 
-  // ../neuroviz/microns_site/swc-loader.js
+  // swc-loader.js
   var SWCLoader = class {
     parse(text) {
       const nodes = /* @__PURE__ */ new Map();
@@ -26770,65 +26770,130 @@ void main() {
     }
   };
 
-  // ../neuroviz/microns_site/packed-data.js
-  function unpackDataset(raw) {
+  // packed-data.js
+  async function unpackDataset(raw) {
     const spec = raw.encoding;
-    if (!spec || spec.name !== "float64le-base64" || spec.version !== 1) {
+    if (!spec || spec.name !== "microns-binary-arrays" || spec.version !== 1) {
       throw new Error("Missing or unsupported scientific payload encoding.");
     }
-    const decode = (value) => {
-      if (value === null) return null;
-      if (typeof value !== "string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(value) || value.length % 4) {
-        throw new Error("Invalid packed numeric array.");
-      }
-      const binary = atob(value), bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-      if (bytes.byteLength % 8) throw new Error("Packed array is not float64-aligned.");
-      return Array.from(new Float64Array(bytes.buffer));
+    if (!raw.binaryEntries) throw new Error("Binary array entries are missing.");
+    const bytes = raw.binaryEntries;
+    const digest = async (data) => {
+      const hash = await crypto.subtle.digest("SHA-256", data);
+      return Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
     };
-    const decodeSwc = (c) => {
-      if (typeof c.swc === "string") return c.swc;
-      if (!c.swcPacked || c.swcPacked.format !== "rows-id-type-x-y-z-radius-parent-float64le-base64") {
+    const get = async (ref) => {
+      if (!ref || typeof ref.path !== "string") throw new Error("Invalid binary array reference.");
+      const data = bytes[ref.path];
+      if (!(data instanceof Uint8Array)) throw new Error(`Missing binary entry: ${ref.path}`);
+      const expected = spec.entries?.[ref.path];
+      if (!expected || expected.bytes !== data.byteLength || expected.sha256 !== await digest(data)) {
+        throw new Error(`Binary entry failed its size/hash check: ${ref.path}`);
+      }
+      return data;
+    };
+    const decode = async (ref) => {
+      if (ref === null) return null;
+      if (ref.format !== "float64le") throw new Error("Unsupported numeric array format.");
+      const data = await get(ref);
+      if (data.byteLength % 8 || data.byteLength !== ref.length * 8) throw new Error("Packed array has the wrong dimensions.");
+      const copy = data.slice();
+      const values = new Float64Array(copy.buffer);
+      if (!values.every(Number.isFinite)) {
+        for (const v of values) if (Number.isNaN(v) || v === Infinity || v === -Infinity) {
+          if (ref.path.startsWith("meta/treadmill/")) continue;
+          throw new Error(`Non-finite numeric value in ${ref.path}`);
+        }
+      }
+      return Array.from(values);
+    };
+    const decodeSwc = async (cell) => {
+      const ref = cell.swcRef;
+      if (!ref || ref.format !== "rows-id-type-x-y-z-radius-parent-float64le" || ref.columns !== 7) {
         throw new Error("Missing or unsupported packed SWC reconstruction.");
       }
-      const rows = decode(c.swcPacked.data);
-      if (rows.length !== c.swcPacked.rows * 7 || c.swcPacked.rows !== c.nodes) {
-        throw new Error("Packed SWC dimensions do not match the declared node count.");
-      }
-      const lines = [];
+      const data = await get(ref);
+      if (data.byteLength !== ref.rows * 7 * 8 || ref.rows !== cell.nodes) throw new Error("Packed SWC dimensions do not match the node count.");
+      const rows = new Float64Array(data.slice().buffer), lines = [];
       for (let i = 0; i < rows.length; i += 7) {
-        const row = rows.slice(i, i + 7);
-        if (!Number.isInteger(row[0]) || !Number.isInteger(row[1]) || !Number.isInteger(row[6])) {
-          throw new Error("Packed SWC contains a non-integer ID or compartment.");
+        const row = Array.from(rows.slice(i, i + 7));
+        if (![row[0], row[1], row[6]].every(Number.isInteger) || !row.every(Number.isFinite)) {
+          throw new Error("Packed SWC contains an invalid ID, compartment, or coordinate.");
         }
         lines.push(`${row[0]} ${row[1]} ${row[2]} ${row[3]} ${row[4]} ${row[5]} ${row[6]}`);
       }
       return lines.join("\n");
     };
-    const decodeText = (value) => {
-      if (typeof value !== "string") throw new Error("Invalid packed metadata.");
-      const binary = atob(value), bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
-      return new TextDecoder().decode(bytes);
+    const stimulusRef = raw.meta.stimuliRef;
+    if (!stimulusRef || stimulusRef.format !== "json-utf8-micronss1") throw new Error("Missing stimulus epochs.");
+    const stimulusData = await get(stimulusRef);
+    const magic = new TextDecoder().decode(stimulusData.slice(0, 10));
+    if (magic !== "MICRONSS1\0") throw new Error("Invalid stimulus-table header.");
+    const stimuli = JSON.parse(new TextDecoder().decode(stimulusData.slice(10)));
+    if (!Array.isArray(stimuli) || stimuli.length !== stimulusRef.records) throw new Error("Stimulus table has the wrong record count.");
+    const cells2 = [];
+    for (const c of raw.cells) {
+      const { swcRef, fluorescenceRef, ...cell } = c;
+      cells2.push({ ...cell, swc: await decodeSwc(c), fluorescence: await decode(fluorescenceRef) });
+    }
+    const { timestampsRef, stimuliRef: ignoredStimuliRef, treadmill, ...meta } = raw.meta;
+    const { timestampsRef: treadmillTimeRef, velocityRef, ...treadmillMeta } = treadmill;
+    return {
+      meta: {
+        ...meta,
+        stimuli,
+        timestamps: await decode(timestampsRef),
+        treadmill: {
+          ...treadmillMeta,
+          timestamps: await decode(treadmillTimeRef),
+          velocity: await decode(velocityRef)
+        }
+      },
+      cells: cells2
     };
-    const stimuli = raw.meta.stimuliPacked ? JSON.parse(decodeText(raw.meta.stimuliPacked.data)) : raw.meta.stimuli;
-    if (!Array.isArray(stimuli)) throw new Error("Missing stimulus epochs.");
-    const data = {
-      meta: { ...raw.meta, stimuli, timestamps: decode(raw.meta.timestamps) },
-      cells: raw.cells.map((c) => {
-        const { swcPacked, ...cell } = c;
-        return { ...cell, swc: decodeSwc(c), fluorescence: decode(c.fluorescence) };
-      })
-    };
-    delete data.meta.stimuliPacked;
-    data.meta.treadmill = {
-      ...raw.meta.treadmill,
-      timestamps: decode(raw.meta.treadmill.timestamps),
-      velocity: decode(raw.meta.treadmill.velocity)
-    };
-    return data;
   }
 
-  // ../neuroviz/microns_site/app.js
+  // zip-reader.js
+  async function readZipEntries(buffer) {
+    const bytes = new Uint8Array(buffer), view = new DataView(buffer);
+    if (bytes.length < 22) throw new Error("Scientific array container is truncated.");
+    const u16 = (p2) => view.getUint16(p2, true), u32 = (p2) => view.getUint32(p2, true);
+    let eocd = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (u32(i) === 101010256) {
+        eocd = i;
+        break;
+      }
+    }
+    if (eocd < 0) throw new Error("Scientific array container has no ZIP directory.");
+    const count = u16(eocd + 10), central = u32(eocd + 16), entries = {};
+    if (count > 100 || central >= bytes.length) throw new Error("Unexpected scientific array container dimensions.");
+    let p = central;
+    for (let n = 0; n < count; n++) {
+      if (p + 46 > bytes.length || u32(p) !== 33639248) throw new Error("Invalid ZIP central directory.");
+      const method = u16(p + 10), compressedSize = u32(p + 20), size = u32(p + 24);
+      const nameLength = u16(p + 28), extraLength = u16(p + 30), commentLength = u16(p + 32);
+      const local = u32(p + 42), name = new TextDecoder().decode(bytes.slice(p + 46, p + 46 + nameLength));
+      if (!name || name.includes("..") || name.startsWith("/") || entries[name]) throw new Error("Unsafe or duplicate ZIP entry name.");
+      if (size > 2e7 || compressedSize > 2e7) throw new Error("Scientific array entry is unexpectedly large.");
+      if (local + 30 > bytes.length || u32(local) !== 67324752) throw new Error("Invalid ZIP local header.");
+      const start = local + 30 + u16(local + 26) + u16(local + 28);
+      const compressed = bytes.slice(start, start + compressedSize);
+      if (compressed.byteLength !== compressedSize) throw new Error("Truncated ZIP entry.");
+      let data;
+      if (method === 0) data = compressed;
+      else if (method === 8) {
+        const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+        data = new Uint8Array(await new Response(stream).arrayBuffer());
+      } else throw new Error(`Unsupported ZIP compression method ${method}.`);
+      if (data.byteLength !== size) throw new Error(`ZIP entry size mismatch: ${name}`);
+      entries[name] = data;
+      p += 46 + nameLength + extraLength + commentLength;
+    }
+    return entries;
+  }
+
+  // app.js
   var $ = (id) => document.getElementById(id);
   var fmt = (x, digits = 2) => Number(x).toLocaleString(void 0, { maximumFractionDigits: digits });
   var clamp2 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -26863,9 +26928,11 @@ void main() {
   var state = { loaded: false, selected: -1, frame: 0, playing: false, values: [], stimulus: null };
   async function init() {
     try {
-      const response = await fetch("data/dataset.json");
-      if (!response.ok) throw new Error(`Dataset request failed: HTTP ${response.status}`);
-      DATA = unpackDataset(await response.json());
+      const [response, arrayResponse] = await Promise.all([fetch("data/dataset.json"), fetch("data/dataset.arrays.zip")]);
+      if (!response.ok || !arrayResponse.ok) throw new Error(`Dataset request failed: metadata HTTP ${response.status}, arrays HTTP ${arrayResponse.status}`);
+      const raw = await response.json();
+      raw.binaryEntries = await readZipEntries(await arrayResponse.arrayBuffer());
+      DATA = await unpackDataset(raw);
       validateData(DATA);
       setupScene();
       setupControls();

@@ -2,13 +2,17 @@
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 import json
+import os
 import time
 import h5py
 import requests
 from httpfile import HTTPFile
 
-URL = Path('/var/tmp/nwb85.url').read_text().strip()
-CACHE = Path('/var/tmp/microns_chunks')
+CACHE_ROOT = Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))).resolve()
+if not CACHE_ROOT.is_dir():
+    raise SystemExit('Set MICRONS_CACHE to the directory containing the documented source caches.')
+URL = (CACHE_ROOT / 'nwb85.url').read_text().strip()
+CACHE = CACHE_ROOT / 'microns_chunks'
 CACHE.mkdir(exist_ok=True)
 rf = HTTPFile(URL, chunk_size=1024 * 1024)
 f = h5py.File(rf, 'r')
@@ -55,4 +59,4 @@ print('metadata+initial-read MB', rf.bytes_read / 1e6, flush=True)
 out = []
 for start, size, path in ranges:
     out.append({'byte_offset': start, 'size': size, 'file': path.name})
-Path('/var/tmp/microns_selected/chunk_ranges.json').write_text(json.dumps(out, indent=2))
+CACHE_ROOT / 'microns_selected' / 'chunk_ranges.json'.write_text(json.dumps(out, indent=2))

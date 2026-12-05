@@ -35,11 +35,11 @@ no retraction indication. Data and anatomy are CC BY 4.0.
 
 ## Retrieval design
 
-Do **not** download the full 70.56 GB NWB on the shared Mini. The pipeline
+Do **not** download the full 70.56 GB NWB on a shared workstation. The pipeline
 uses a sparse local HDF5 metadata snapshot and exact compressed-chunk byte
 ranges to obtain only the four selected fluorescence arrays and small
-metadata tables. The transient work directory is `/var/tmp/microns-tools`;
-this prevents large file churn on the shared `/opt/data` volume.
+metadata tables. Keep the transient cache on local container disk, not on a
+shared file-synchronization volume; choose it with `MICRONS_CACHE`.
 
 `cache_chunks.py` found the source data shape `(40000, 845)`, chunk shape
 `(625, 27)`, dtype `float32`; 128 required chunks total 7.98 MB compressed.
@@ -53,20 +53,24 @@ float64 integer precision and must always be read as strings.
 ## Rebuild (local research environment)
 
 These are the **recorded research-environment scripts**, not a one-command
-fresh-clone downloader. The selected source chunks, sparse NWB metadata,
-static v943 tables, official `ScanUnit.pkl`, and SWCs are cached under
-`/var/tmp/microns_*`; the scripts name those caches explicitly. The compact
-published payload and manifest let reviewers audit the result without
-reacquiring the remote NWB. A fresh acquisition run must first fetch those
-sources at the exact URLs/versions in the manifest, create
-`/var/tmp/nwb85.url` containing the DANDI asset's content URL, and place the
-cached tables under the documented paths. Do not substitute a newer NWB,
-materialization, or co-registration table silently.
+fresh-clone downloader. Set `MICRONS_CACHE` to a local directory containing
+the selected source chunks, sparse NWB metadata, static v943 tables, official
+`ScanUnit.pkl`, and SWCs. The expected cache filenames are documented by the
+scripts. The compact published payload and manifest let reviewers audit the
+result without reacquiring the remote NWB. A fresh acquisition run must first
+fetch those sources at the exact URLs/versions in the manifest and create
+`nwb85.url` in that cache containing the DANDI asset's content URL. Do not
+substitute a newer NWB, materialization, or co-registration table silently.
 
 The original acquisition cache is intentionally not committed. To reproduce,
-create a uv environment in `/var/tmp/microns-tools` with `h5py`, `numpy`,
-`pandas`, `requests`, and `dandi`, then follow the source URLs in
-`source_manifest.json` and the constants in the retrieval scripts.
+create a uv environment on local disk with `h5py`, `numpy`, `pandas`,
+`requests`, and `dandi`, then follow the source URLs in `source_manifest.json`
+and the constants in the retrieval scripts. `MICRONS_SITE` optionally selects
+the page directory; it defaults to the repo's published experiment directory.
+`MICRONS_QA_OUT` selects a local QA output directory. Browser tests require
+Playwright (`PLAYWRIGHT_MODULE` may name its module entry point), and bundling
+requires `NEUROVIZ_BUNDLE_ENV` to name a directory containing `node_modules`
+with esbuild and Three.js.
 
 1. `cache_chunks.py` — discover/cache exact HDF5 chunk ranges.
 2. `snapshot_file.py` — sparse NWB metadata snapshot.
@@ -99,15 +103,22 @@ They are descriptive and **not** MICrONS Oracle reliability scores.
 
 ## Payload transport and review
 
-`dataset.json` uses `float64le-base64`: each numeric array is a lossless
-little-endian IEEE-754 float64 binary buffer encoded as base64. This is a
-transport representation, not normalization or additional rounding. It avoids
-long fluorescence values being mistaken for phone/card numbers by the
-repository's deterministic text sanitizer. `packed-data.js` decodes the arrays
-before validation or rendering. `pack_payload.py` preserves the decoded source
-as `data/dataset.decoded.json` locally for independent source-parity checks;
-that decoded cache is not a second public dataset. The encoding object records
-the decoded payload SHA-256.
+`dataset.json` keeps the small public metadata and array manifest readable.
+`dataset.arrays.zip` stores the numeric arrays and stimulus table as lossless
+little-endian IEEE-754 float64 binary buffers and a versioned UTF-8 stimulus
+record. The container and every array have SHA-256 hashes; `zip-reader.js`
+reads bounded in-memory ZIP entries, and `packed-data.js` checks those hashes,
+dimensions, and value domains before validation or rendering. This transport
+change does not normalize, round, or omit scientific data. The binary asset is
+also substantially smaller than a base64 JSON representation and is scanned as
+binary rather than sent as an enormous prose prompt to the semantic reviewer.
+
+`pack_payload.py` preserves the decoded source as `data/dataset.decoded.json`
+locally for independent source-parity checks; that decoded cache is not a
+second public dataset. It verifies every numeric array and all 464 stimulus
+records exactly, and records the decoded source and binary-container SHA-256
+values. The independent browser and offline checks compare the decoded values,
+not just the fact that a page loads.
 
 The page contains only public mouse neuroimaging data and public dataset
 identifiers. It contains no human-subject data, credentials, private contact

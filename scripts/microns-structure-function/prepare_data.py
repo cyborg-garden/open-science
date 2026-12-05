@@ -16,10 +16,17 @@ import h5py
 from httpfile import HTTPFile
 from chunk_reader import ChunkCachingFile
 
-OUT = Path('/opt/data/neuroviz/microns_site/data')
+CACHE = Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))).resolve()
+if not CACHE.is_dir():
+    raise SystemExit('Set MICRONS_CACHE to the directory containing the documented source caches.')
+DEFAULT_SITE = Path(__file__).resolve().parent.parent / 'microns_site'
+if not DEFAULT_SITE.is_dir():
+    DEFAULT_SITE = Path(__file__).resolve().parent.parent.parent / 'docs' / 'experiments' / 'microns-structure-function'
+SITE = Path(os.environ.get('MICRONS_SITE', str(DEFAULT_SITE))).resolve()
+OUT = SITE / 'data'
 OUT.mkdir(parents=True, exist_ok=True)
-RAW = Path('/var/tmp/microns_selected')
-URL = Path('/var/tmp/nwb85.url').read_text().strip()
+RAW = CACHE / 'microns_selected'
+URL = (CACHE / 'nwb85.url').read_text().strip()
 ROOTS = {
     588983: 864691135572530981,
     267272: 864691136175901190,
@@ -29,8 +36,8 @@ ROOTS = {
 COLORS = ['#ffc96b', '#65d9d0', '#ff8da1', '#ac9bff']
 
 def read_static_table(name):
-    local = Path(f'/var/tmp/{name}.csv.gz')
-    header = Path(f'/var/tmp/{name}_header.csv')
+    local = CACHE / f'{name}.csv.gz'
+    header = CACHE / f'{name}_header.csv'
     if not local.exists():
         r = requests.get(f'https://storage.googleapis.com/mat_dbs/public/minnie65_phase3_v1/v943/{name}.csv.gz', timeout=180)
         r.raise_for_status()
@@ -45,7 +52,7 @@ def read_static_table(name):
 print('Reading manual matches and proofreading status...', flush=True)
 coreg = read_static_table('coreg943')
 proof = read_static_table('proof943')
-scan_units = pd.read_pickle('/var/tmp/ScanUnit.pkl')
+scan_units = pd.read_pickle(str(CACHE / 'ScanUnit.pkl'))
 selected = coreg[(coreg.session == 8) & (coreg.scan_idx == 5) & (coreg.field == 8) & coreg.target_id.isin(ROOTS)].copy()
 assert len(selected) == 4
 assert selected.target_id.is_unique
@@ -106,7 +113,7 @@ ds = series['data']
 for start in range(0, ds.shape[0], ds.chunks[0]):
     for col in (486, 513):
         info = ds.id.get_chunk_info_by_coord((start, col))
-        p = Path('/var/tmp/microns_chunks') / f'{info.byte_offset}_{info.size}.bin'
+        p = CACHE / 'microns_chunks' / f'{info.byte_offset}_{info.size}.bin'
         key = (info.byte_offset, info.byte_offset + info.size)
         if p.exists() and key not in rf._cache:
             rf._cache[key] = p.read_bytes()
@@ -115,7 +122,7 @@ for start in range(0, ds.shape[0], ds.chunks[0]):
 # complete range separately before the read.
 for start in range(0, ds.shape[0], ds.chunks[0]):
     info = ds.id.get_chunk_info_by_coord((start, 513))
-    p = Path('/var/tmp/microns_metadata_cache') / f'{info.byte_offset}_{info.size}.bin'
+    p = CACHE / 'microns_metadata_cache' / f'{info.byte_offset}_{info.size}.bin'
     if not p.exists():
         r = requests.get(URL, headers={'Range': f'bytes={info.byte_offset}-{info.byte_offset+info.size-1}'}, timeout=90)
         r.raise_for_status()
@@ -217,7 +224,7 @@ meta = {
     'stimuli': stimuli,
     'treadmill': {'timestamps': [round(float(x), 6) for x in treadmill_t], 'velocity': [round(float(x), 6) for x in treadmill_v], 'unit': treadmill['data'].attrs.get('unit', 'unknown')},
 }
-(Path('/opt/data/neuroviz/microns_site/data/dataset.json')).write_text(json.dumps({'meta': meta, 'cells': cells}, separators=(',', ':')))
+(OUT / 'dataset.json').write_text(json.dumps({'meta': meta, 'cells': cells}, separators=(',', ':')))
 print('Wrote dataset.json', (OUT / 'dataset.json').stat().st_size, 'bytes', flush=True)
 print('Network MB during NWB read:', rf.bytes_read / 1e6, flush=True)
 provenance = {

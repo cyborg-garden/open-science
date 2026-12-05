@@ -7,21 +7,92 @@ browser code or synthetic data.
 from pathlib import Path
 import hashlib
 import json
+import os
 import zlib
+import zipfile
 import numpy as np
 import pandas as pd
 import gzip
 
+CACHE = Path(os.environ.get('MICRONS_CACHE', str(Path(os.environ.get('TMPDIR', '/tmp')) / 'microns-cache'))).resolve()
+if not CACHE.is_dir():
+    raise SystemExit('Set MICRONS_CACHE to the directory containing the documented source caches.')
 EXPECTED_ROOTS = {'267272': '864691136175901190', '531202': '864691136991166101', '560217': '864691136089194039', '588983': '864691135572530981'}
-with gzip.open('/var/tmp/coreg943.csv.gz', 'rt') as stream:
+with gzip.open(str(CACHE / 'coreg943.csv.gz'), 'rt') as stream:
     raw_tokens = stream.read()
 for nucleus, root in EXPECTED_ROOTS.items():
     assert root in raw_tokens, f'Exact root ID token absent from raw source CSV: {root}'
 
-ROOT = Path('/opt/data/neuroviz/microns_site')
-data = json.loads((ROOT / 'data/dataset.decoded.json').read_text()) if (ROOT / 'data/dataset.decoded.json').exists() else json.loads((ROOT / 'data/dataset.json').read_text())
+ROOT = Path(os.environ.get('MICRONS_SITE', str(Path(__file__).resolve().parent.parent / 'microns_site'))).resolve()
+metadata = json.loads((ROOT / 'data/dataset.json').read_text())
 manifest = json.loads((ROOT / 'data/source_manifest.json').read_text())
 report = {'checks': {}, 'raw_parity': {}, 'repeats': {}}
+
+
+def decode_shipped(meta):
+    """Decode the public transport independently of browser and packer code."""
+    spec = meta['encoding']
+    assert spec['name'] == 'microns-binary-arrays' and spec['version'] == 1
+    array_bytes = (ROOT / 'data/dataset.arrays.zip').read_bytes()
+    assert hashlib.sha256(array_bytes).hexdigest() == spec['arraysSha256']
+    with zipfile.ZipFile(ROOT / 'data/dataset.arrays.zip') as archive:
+        assert archive.testzip() is None
+        assert set(archive.namelist()) == set(spec['entries'])
+        def content(ref):
+            raw = archive.read(ref['path'])
+            entry = spec['entries'][ref['path']]
+            assert len(raw) == entry['bytes']
+            assert hashlib.sha256(raw).hexdigest() == entry['sha256']
+            return raw
+        def numeric(ref):
+            assert ref['format'] == 'float64le'
+            raw = content(ref)
+            assert len(raw) == ref['length'] * 8
+            return np.frombuffer(raw, dtype='<f8').tolist()
+        stimulus_ref = meta['meta']['stimuliRef']
+        stimulus_raw = content(stimulus_ref)
+        assert stimulus_raw.startswith(b'MICRONSS1\0')
+        stimuli = json.loads(stimulus_raw[10:].decode('utf-8'))
+        assert len(stimuli) == stimulus_ref['records']
+        cells = []
+        for raw_cell in meta['cells']:
+            cell = {k: v for k, v in raw_cell.items() if k not in ('fluorescenceRef', 'swcRef')}
+            cell['fluorescence'] = numeric(raw_cell['fluorescenceRef'])
+            swc_ref = raw_cell['swcRef']
+            assert swc_ref['format'] == 'rows-id-type-x-y-z-radius-parent-float64le' and swc_ref['columns'] == 7
+            raw = content(swc_ref)
+            assert len(raw) == swc_ref['rows'] * 7 * 8 == cell['nodes'] * 7 * 8
+            rows = np.frombuffer(raw, dtype='<f8').reshape(-1, 7)
+            cell['swc'] = '\n'.join(' '.join(str(int(v)) if i in (0, 1, 6) else str(float(v)) for i, v in enumerate(row)) for row in rows)
+            cells.append(cell)
+        treadmill = {k: v for k, v in meta['meta']['treadmill'].items() if not k.endswith('Ref')}
+        treadmill['timestamps'] = numeric(meta['meta']['treadmill']['timestampsRef'])
+        treadmill['velocity'] = numeric(meta['meta']['treadmill']['velocityRef'])
+        decoded_meta = {k: v for k, v in meta['meta'].items() if k not in ('timestampsRef', 'stimuliRef', 'treadmill')}
+        decoded_meta['timestamps'] = numeric(meta['meta']['timestampsRef'])
+        decoded_meta['stimuli'] = stimuli
+        decoded_meta['treadmill'] = treadmill
+        return {'meta': decoded_meta, 'cells': cells}
+
+
+data = decode_shipped(metadata)
+decoded_source = ROOT / 'data/dataset.decoded.json'
+if decoded_source.exists():
+    source = json.loads(decoded_source.read_text())
+    assert hashlib.sha256(decoded_source.read_bytes()).hexdigest() == metadata['encoding']['decodedPayloadSha256']
+    # Numeric comparison avoids treating SWC formatting as a scientific change.
+    assert data['meta']['stimuli'] == source['meta']['stimuli']
+    for section in ('timestamps',):
+        assert data['meta'][section] == source['meta'][section]
+    for key in ('timestamps', 'velocity'):
+        assert data['meta']['treadmill'][key] == source['meta']['treadmill'][key]
+    for decoded, original in zip(data['cells'], source['cells']):
+        assert decoded['fluorescence'] == original['fluorescence']
+        decoded_rows = np.array([[float(v) for v in line.split()] for line in decoded['swc'].splitlines()])
+        source_rows = np.array([[float(v) for v in line.split()] for line in original['swc'].splitlines()])
+        assert np.array_equal(decoded_rows, source_rows)
+    report['decodedSourceComparison'] = 'exact numeric arrays, stimulus records, and SWC rows'
+report['transportChecks'] = 'container hash, per-entry hashes, dimensions, ZIP CRCs, and independent decode passed'
 assert len(data['cells']) == 4
 assert data['meta']['sampleCount'] == 40000
 assert len(data['meta']['timestamps']) == 40000
@@ -32,11 +103,11 @@ assert data['meta']['fluorescenceUnit'] == 'n.a.'
 
 # Re-read the static identity tables, rather than trusting the prepared JSON.
 def table(name):
-    columns = pd.read_csv(f'/var/tmp/{name}_header.csv', header=None)[0].tolist()
-    return pd.read_csv(f'/var/tmp/{name}.csv.gz', compression='gzip', header=None, names=columns, dtype={'pt_root_id': 'string'})
+    columns = pd.read_csv(str(CACHE / f'{name}_header.csv'), header=None)[0].tolist()
+    return pd.read_csv(str(CACHE / f'{name}.csv.gz'), compression='gzip', header=None, names=columns, dtype={'pt_root_id': 'string'})
 coreg = table('coreg943')
 proof = table('proof943')
-units = pd.read_pickle('/var/tmp/ScanUnit.pkl')
+units = pd.read_pickle(str(CACHE / 'ScanUnit.pkl'))
 raw_compared = 0
 raw_mismatches = 0
 for cell in data['cells']:
@@ -68,7 +139,7 @@ for cell in data['cells']:
     local = mask - 1 - col
     vals = []
     for offset, size in manifest['sourceChunkOffsets'][str(col)]:
-        raw = (Path('/var/tmp/microns_chunks') / f'{offset}_{size}.bin').read_bytes()
+        raw = (CACHE / 'microns_chunks' / f'{offset}_{size}.bin').read_bytes()
         assert len(raw) == size
         block = np.frombuffer(zlib.decompress(raw), dtype='<f4').reshape(625,27)
         vals.append(block[:,local])
@@ -109,6 +180,6 @@ report['summary'] = {
     'manifest_sha256': hashlib.sha256((ROOT / 'data/source_manifest.json').read_bytes()).hexdigest(),
 }
 report['checks'] = {'identity': 'pass', 'proofreading': 'pass', 'soma_coordinate_conversion': 'pass', 'swc_topology': 'pass', 'true_repeat_conditions': 'pass', 'measurement_unit': 'pass', 'treadmill_missing_data_preserved': 'pass'}
-out = Path('/opt/data/neuroviz/microns-qa/source-parity.json')
+out = Path(os.environ.get('MICRONS_QA_OUT', str(ROOT.parent / 'microns-qa'))) / 'source-parity.json'
 out.write_text(json.dumps(report, indent=2))
 print(json.dumps({'summary': report['summary'], 'raw_parity': report['raw_parity'], 'checks': report['checks']}, indent=2))

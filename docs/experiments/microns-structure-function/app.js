@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { SWCLoader } from './swc-loader.js';
 import { unpackDataset } from './packed-data.js';
+import { readZipEntries } from './zip-reader.js';
 
 const $ = id => document.getElementById(id);
 const fmt = (x, digits = 2) => Number(x).toLocaleString(undefined, { maximumFractionDigits: digits });
@@ -24,9 +25,11 @@ const state = { loaded: false, selected: -1, frame: 0, playing: false, values: [
 
 async function init() {
   try {
-    const response = await fetch('data/dataset.json');
-    if (!response.ok) throw new Error(`Dataset request failed: HTTP ${response.status}`);
-    DATA = unpackDataset(await response.json());
+    const [response, arrayResponse] = await Promise.all([fetch('data/dataset.json'), fetch('data/dataset.arrays.zip')]);
+    if (!response.ok || !arrayResponse.ok) throw new Error(`Dataset request failed: metadata HTTP ${response.status}, arrays HTTP ${arrayResponse.status}`);
+    const raw = await response.json();
+    raw.binaryEntries = await readZipEntries(await arrayResponse.arrayBuffer());
+    DATA = await unpackDataset(raw);
     validateData(DATA);
     setupScene();
     setupControls();

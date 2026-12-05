@@ -1,8 +1,8 @@
-import { chromium } from '/var/tmp/neuroviz-browser/node_modules/playwright/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 
-const OUT=process.env.MICRONS_QA_OUT || '/opt/data/neuroviz/microns-qa'; fs.mkdirSync(OUT,{recursive:true});
+const OUT=process.env.MICRONS_QA_OUT || new URL('../microns-qa/', import.meta.url).pathname; fs.mkdirSync(OUT,{recursive:true});
 const TEST_ROOT=process.env.MICRONS_TEST_ROOT;
 if(!TEST_ROOT)throw new Error('Set MICRONS_TEST_ROOT to the local dashboard URL before running browser QA.');
 const browser=await chromium.launch({headless:true});

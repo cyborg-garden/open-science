@@ -1,17 +1,19 @@
-import { chromium } from '/var/tmp/neuroviz-browser/node_modules/playwright/index.mjs';
+const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const OUT='/opt/data/neuroviz/microns-qa';fs.mkdirSync(OUT,{recursive:true});
+const OUT=process.env.MICRONS_QA_OUT || new URL('../microns-qa/', import.meta.url).pathname;fs.mkdirSync(OUT,{recursive:true});
+const FILE=process.env.MICRONS_OFFLINE_FILE || new URL('../neuroviz-microns-mobile.html', import.meta.url).pathname;
+const SOURCE=process.env.MICRONS_DECODED_JSON || new URL('../microns_site/data/dataset.decoded.json', import.meta.url).pathname;
 const browser=await chromium.launch({headless:true});
-const results={file:'/opt/data/neuroviz-microns-mobile.html',networkBlocked:true,cases:{},errors:[]};
+const results={file:FILE,networkBlocked:true,cases:{},errors:[]};
 for(const [name,viewport] of [['desktop',{width:1440,height:1000}],['mobile',{width:390,height:844}]]){
  const context=await browser.newContext({viewport,deviceScaleFactor:1,offline:true});
  const page=await context.newPage();const errors=[],blocked=[];
  page.on('pageerror',e=>errors.push(e.stack||e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
  await page.route(/^https?:\/\//,route=>{blocked.push(route.request().url());return route.abort('internetdisconnected');});
- await page.goto('file:///opt/data/neuroviz-microns-mobile.html',{waitUntil:'load',timeout:90000});
+ await page.goto(new URL(`file://${FILE}`).href,{waitUntil:'load',timeout:90000});
  await page.waitForFunction(()=>window.__microns?.state.loaded,null,{timeout:90000});
- const source=JSON.parse(fs.readFileSync('/opt/data/neuroviz/microns_site/data/dataset.decoded.json','utf8'));
+ const source=JSON.parse(fs.readFileSync(SOURCE,'utf8'));
  const embedded=await page.evaluate(()=>window.__microns.data);
  const { createHash } = await import('node:crypto');
  const numericData = d => ({meta:{...d.meta,stimuli:d.meta.stimuli},cells:d.cells.map(c=>({...c,swc:undefined}))});
