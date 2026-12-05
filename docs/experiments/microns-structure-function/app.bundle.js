@@ -1,5 +1,5 @@
 (() => {
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/build/three.core.js
+  // ../neuroviz-browser/node_modules/three/build/three.core.js
   var REVISION = "180";
   var MOUSE = { LEFT: 0, MIDDLE: 1, RIGHT: 2, ROTATE: 0, DOLLY: 1, PAN: 2 };
   var TOUCH = { ROTATE: 0, PAN: 1, DOLLY_PAN: 2, DOLLY_ROTATE: 3 };
@@ -15790,7 +15790,7 @@
     }
   }
 
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/build/three.module.js
+  // ../neuroviz-browser/node_modules/three/build/three.module.js
   function WebGLAnimation() {
     let context = null;
     let isAnimating = false;
@@ -25896,7 +25896,7 @@ void main() {
     }
   };
 
-  // ../../../var/tmp/neuroviz-browser/node_modules/three/examples/jsm/controls/OrbitControls.js
+  // ../neuroviz-browser/node_modules/three/examples/jsm/controls/OrbitControls.js
   var _changeEvent = { type: "change" };
   var _startEvent = { type: "start" };
   var _endEvent = { type: "end" };
@@ -26736,7 +26736,7 @@ void main() {
     }
   }
 
-  // docs/experiments/microns-structure-function/swc-loader.js
+  // swc-loader.js
   var SWCLoader = class {
     parse(text) {
       const nodes = /* @__PURE__ */ new Map();
@@ -26770,7 +26770,7 @@ void main() {
     }
   };
 
-  // docs/experiments/microns-structure-function/packed-data.js
+  // packed-data.js
   async function unpackDataset(raw) {
     const spec = raw.encoding;
     if (!spec || spec.name !== "microns-binary-arrays" || spec.version !== 1) {
@@ -26853,7 +26853,7 @@ void main() {
     };
   }
 
-  // docs/experiments/microns-structure-function/zip-reader.js
+  // zip-reader.js
   async function readZipEntries(buffer) {
     const bytes = new Uint8Array(buffer), view = new DataView(buffer);
     if (bytes.length < 22) throw new Error("Scientific array container is truncated.");
@@ -26893,7 +26893,7 @@ void main() {
     return entries;
   }
 
-  // docs/experiments/microns-structure-function/app.js
+  // app.js
   var $ = (id) => document.getElementById(id);
   var fmt = (x, digits = 2) => Number(x).toLocaleString(void 0, { maximumFractionDigits: digits });
   var clamp2 = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
