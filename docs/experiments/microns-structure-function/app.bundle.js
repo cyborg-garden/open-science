@@ -26904,6 +26904,10 @@ void main() {
     return lerp2(a[lo], a[hi], p - lo);
   };
   var timeString = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}.${String(Math.floor(sec % 1 * 10))}`;
+  var axisTimeString = (sec) => {
+    const minutes = Math.floor(sec / 60), seconds = Math.floor(sec % 60);
+    return `${minutes}:${String(seconds).padStart(2, "0")}m`;
+  };
   var DATA;
   var scene;
   var camera;
@@ -27339,10 +27343,11 @@ No demonstration data has been substituted. See data/dataset.json and data/sourc
       ctx.moveTo(x, top);
       ctx.lineTo(x, h - bottom);
       ctx.stroke();
-      ctx.fillText(timeString(t).slice(0, -3), x - 16, h - 11);
+      ctx.fillText(axisTimeString(t), x - 16, h - 11);
     }
+    const axisLabel = w < 400 ? yLabel.includes("independent") ? "fluorescence \xB7 archive units" : yLabel : yLabel;
     ctx.fillStyle = "#a1b4c3";
-    ctx.fillText(yLabel, left, 12);
+    ctx.fillText(axisLabel, left, 12);
   }
   function epochColor(type) {
     return type === "Clip" ? "#4a7e8a" : type === "Monet2" ? "#695882" : "#80664b";
@@ -27445,7 +27450,7 @@ No demonstration data has been substituted. See data/dataset.json and data/sourc
     }
     tc.stroke();
     tc.fillStyle = "#a1b4c3";
-    tc.fillText(`signed velocity \xB7 \xB1${fmt(max, 2)} m/s window range`, tl, th - tb - 6);
+    tc.fillText(`signed velocity \xB7 \xB1${fmt(max, 2)} m/s`, tl, th - tb - 6);
     drawCursor(tg, start, end);
     drawRepeats();
   }
@@ -27484,10 +27489,9 @@ No demonstration data has been substituted. See data/dataset.json and data/sourc
       return { a, b, values: c.fluorescence.slice(a, b + 1), times: ts.slice(a, b + 1).map((t) => t - ts[a]), start: s.start_time };
     });
     const all = traces.flatMap((t) => t.values), lo = percentile(all, 0.01), hi = percentile(all, 0.99);
-    ctx.strokeStyle = "#314655";
     ctx.fillStyle = "#a1b4c3";
     ctx.textAlign = "left";
-    ctx.fillText("fluorescence \xB7 archive units \xB7 1st\u201399th pct", left, 12);
+    ctx.fillText(w < 400 ? "fluorescence \xB7 archive units" : "fluorescence \xB7 archive units \xB7 1st\u201399th pct", left, 12);
     const nCommon = Math.min(...traces.map((t) => t.values.length));
     const meanTimes = traces[0].times.slice(0, nCommon);
     const duration = meanTimes.at(-1);
